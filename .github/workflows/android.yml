@@ -1,0 +1,55 @@
+# Builds the Android app and publishes it as a release. Installed apps see the new release and offer to update.
+name: Android build
+on:
+  push:
+    branches: [main]
+    paths: [App.tsx, app.config.js, index.ts, package-lock.json, 'assets/**', 'lib/**', 'modules/**', 'screens/**', .github/workflows/android.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: android
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env: # the variables and the secret go under Settings > Secrets and variables > Actions
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'http://localhost:8000' }}
+      EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_KEY || 'test' }}
+      EXPO_PUBLIC_APP_ID: com.doodlepair.app
+      EXPO_PUBLIC_UPDATE_REPO: ${{ github.repository }}
+      BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npm test
+      - name: Turn on push, if Firebase is set up
+        if: vars.GOOGLE_SERVICES_JSON
+        env:
+          GOOGLE_SERVICES_JSON: ${{ vars.GOOGLE_SERVICES_JSON }}
+        run: printf '%s' "$GOOGLE_SERVICES_JSON" > google-services.json
+      - run: npx expo prebuild --platform android
+      # shortcut: 64-bit phones only, add armeabi-v7a if someone has an older one
+      - run: cd android && ./gradlew :app:assembleRelease -PreactNativeArchitectures=arm64-v8a --console=plain
+      - name: Sign and publish
+        if: vars.EXPO_PUBLIC_SUPABASE_URL && vars.EXPO_PUBLIC_SUPABASE_KEY
+        env:
+          ANDROID_SIGNING_KEY: ${{ secrets.ANDROID_SIGNING_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -n "$ANDROID_SIGNING_KEY" ] || { echo "::error::Add the ANDROID_SIGNING_KEY secret first"; exit 1; }
+          printf '%s' "$ANDROID_SIGNING_KEY" | base64 -di > "$RUNNER_TEMP/key.p12"
+          # Android only updates an app when both builds are signed with the same key
+          "$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner" sign --ks "$RUNNER_TEMP/key.p12" --ks-pass pass:doodle-pair \
+            --out doodle-pair.apk android/app/build/outputs/apk/release/app-release.apk
+          rm "$RUNNER_TEMP/key.p12"
+          gh release create "build-$BUILD_NUMBER" doodle-pair.apk --target "$GITHUB_SHA" --latest \
+            --title "Build $BUILD_NUMBER" --notes "Download doodle-pair.apk on an Android phone and open it."

@@ -18,6 +18,7 @@ module.exports = {
   },
   android: {
     package: id,
+    versionCode: Number(process.env.BUILD_NUMBER) || 1,
     allowBackup: false, // a restored backup would put one person's identity on two phones
     // Without this file the app still builds; Android just loses instant updates.
     googleServicesFile: fs.existsSync('./google-services.json') ? './google-services.json' : undefined,

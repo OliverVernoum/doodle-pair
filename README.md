@@ -66,6 +66,23 @@ Then open the app once, and add the **Doodle Pair** widget from the home screen'
 installs only on your own devices. A partner's iPhone needs the paid Apple Developer Program, or AltStore with their
 own Apple ID.
 
+### Android without Android Studio, with updates
+
+GitHub builds a signed APK and publishes it under Releases each time the app's code changes on `main`. The app checks when
+it opens, and shows **Update Doodle Pair** when there is a newer one. This needs the repository to be public.
+
+1. Add the two variables from step 1 of the AltStore section below.
+2. Next to them, under **Secrets**, add `ANDROID_SIGNING_KEY`: a PKCS12 key as base64 text, with the password `doodle-pair`.
+   Keep a private copy. Android refuses updates signed with a different key, so losing it means reinstalling and pairing again.
+
+   ```bash
+   keytool -genkeypair -storetype PKCS12 -keystore key.p12 -storepass doodle-pair -alias doodle -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Doodle Pair"
+   base64 -w0 key.p12
+   ```
+
+3. For instant drawings, also add a variable `GOOGLE_SERVICES_JSON` holding the contents of that file.
+4. Under Actions > Android build, click **Run workflow**, then open the new release on the phone and install the APK.
+
 ### iPhone without a Mac (AltStore)
 
 GitHub builds the app, and [AltStore](https://faq.altstore.io) signs it with a free Apple ID.
