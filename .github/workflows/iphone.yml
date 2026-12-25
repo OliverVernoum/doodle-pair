@@ -1,4 +1,4 @@
-# Builds the iPhone app and widget on a GitHub Mac, opens it in a simulator and keeps screenshots.
+# On GitHub Macs: opens the iPhone app in a simulator and keeps screenshots, and makes the .ipa file for AltStore.
 name: iPhone build
 on:
   push:
@@ -9,13 +9,13 @@ concurrency: # Mac minutes are costly on private repositories, so only the newes
   group: ${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  build:
+  simulator:
     runs-on: macos-26
     timeout-minutes: 60
     env:
       EXPO_PUBLIC_SUPABASE_URL: http://localhost:8000
       EXPO_PUBLIC_SUPABASE_KEY: test
-      EXPO_PUBLIC_APP_ID: com.doodlepair.app
+      EXPO_PUBLIC_APP_ID: com.doodlepair.app.TEAMID # as AltStore would rename it
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -26,6 +26,8 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx expo prebuild --platform ios
       - name: Build
+        env:
+          EXPO_PUBLIC_APP_ID: com.doodlepair.app # what the app's code would still think it is called
         run: |
           set -o pipefail
           xcodebuild -version
@@ -47,6 +49,11 @@ jobs:
             xcrun simctl io "$device" screenshot "shots/paired-$paired.png"
             kill $server
           done
+          # The widget can only fetch drawings if the app put its key in the storage they share
+          group="group.$EXPO_PUBLIC_APP_ID"
+          shared=$(xcrun simctl get_app_container "$device" "$EXPO_PUBLIC_APP_ID" "$group")
+          plutil -p "$shared/Library/Preferences/$group.plist" | tee shots/shared.txt
+          grep -q widgetKey shots/shared.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -54,3 +61,41 @@ jobs:
           path: |
             shots
             xcodebuild.log
+
+  altstore:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env: # set these two under Settings > Secrets and variables > Actions > Variables
+      EXPO_PUBLIC_SUPABASE_URL: ${{ vars.EXPO_PUBLIC_SUPABASE_URL || 'http://localhost:8000' }}
+      EXPO_PUBLIC_SUPABASE_KEY: ${{ vars.EXPO_PUBLIC_SUPABASE_KEY || 'test' }}
+      EXPO_PUBLIC_APP_ID: com.doodlepair.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx expo prebuild --platform ios
+      - name: Build
+        run: |
+          xcodebuild -workspace ios/DoodlePair.xcworkspace -scheme DoodlePair -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO > xcodebuild.log || { grep -E "error:|BUILD FAILED" xcodebuild.log; exit 1; }
+      - name: Package
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/DoodlePair.app Payload/
+          cd Payload/DoodlePair.app
+          # AltStore signs it again with your Apple ID, but reads the shared-storage permission from this signature
+          for framework in Frameworks/*; do [ -e "$framework" ] && codesign -f -s - "$framework"; done
+          codesign -f -s - --entitlements "$GITHUB_WORKSPACE/targets/widget/generated.entitlements" PlugIns/DoodleWidget.appex
+          codesign -f -s - --entitlements "$GITHUB_WORKSPACE/ios/DoodlePair/DoodlePair.entitlements" .
+          for bundle in . PlugIns/DoodleWidget.appex; do
+            codesign -d --entitlements - --xml "$bundle" | grep -q "group.$EXPO_PUBLIC_APP_ID"
+          done
+          cd "$GITHUB_WORKSPACE" && zip -qry doodle-pair.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ vars.EXPO_PUBLIC_SUPABASE_URL && 'doodle-pair-altstore' || 'doodle-pair-no-server-yet' }}
+          path: doodle-pair.ipa

@@ -58,10 +58,26 @@ npx expo run:android --device --variant release
 npx expo run:ios --device --configuration Release
 ```
 
+No Mac? Use AltStore, below.
+
 Then open the app once, and add the **Doodle Pair** widget from the home screen's widget list.
 
 **iPhone on a free Apple account:** the app stops opening after 7 days until you run the command again, and it
-installs only on your own devices. A partner's iPhone needs the paid Apple Developer Program.
+installs only on your own devices. A partner's iPhone needs the paid Apple Developer Program, or AltStore with their
+own Apple ID.
+
+### iPhone without a Mac (AltStore)
+
+GitHub builds the app, and [AltStore](https://faq.altstore.io) signs it with a free Apple ID.
+
+1. On GitHub, under Settings > Secrets and variables > Actions > **Variables**, add `EXPO_PUBLIC_SUPABASE_URL` and
+   `EXPO_PUBLIC_SUPABASE_KEY` (the publishable key, never the secret one).
+2. Under Actions > iPhone build, click **Run workflow**. When it finishes, download **doodle-pair-altstore** and unzip it.
+3. Install AltServer on a computer and AltStore on the iPhone.
+4. Send `doodle-pair.ipa` to the iPhone. In AltStore, open My Apps, tap **+** and choose it.
+   If it asks about app extensions, **keep** them: the widget is one.
+
+AltStore has to refresh the app every 7 days, with AltServer running on the same Wi-Fi.
 
 ## Tests
 

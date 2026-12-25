@@ -1,5 +1,6 @@
 import { ExtensionStorage } from '@bacons/apple-targets';
 import { requireOptionalNativeModule } from 'expo';
+import { applicationId } from 'expo-application';
 import { PermissionsAndroid, Platform } from 'react-native';
 
 type AndroidWidget = {
@@ -13,7 +14,8 @@ const android = requireOptionalNativeModule<AndroidWidget>('DoodleWidget');
 export function connectWidget(url: string, apiKey: string, widgetKey: string) {
   android?.connect(url, apiKey, widgetKey);
   if (Platform.OS === 'ios') {
-    const shared = new ExtensionStorage(`group.${process.env.EXPO_PUBLIC_APP_ID}`);
+    // The installed ID, not the one in .env: AltStore renames the app and its group when it signs them.
+    const shared = new ExtensionStorage(`group.${applicationId}`);
     shared.set('url', url);
     shared.set('apiKey', apiKey);
     shared.set('widgetKey', widgetKey);
