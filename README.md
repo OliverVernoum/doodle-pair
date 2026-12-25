@@ -98,7 +98,7 @@ AltStore has to refresh the app every 7 days, with AltServer running on the same
 
 ### Instant iPhone updates without a paid Apple account (iOS 27)
 
-Tap **Instant updates** under Send and follow the steps. The server then posts "New doodle" to a private topic on
+Tap **Instant updates** under Send and follow the steps. The sender's phone then posts "New doodle" to a private topic on
 [ntfy.sh](https://ntfy.sh), the ntfy app shows it, and a Shortcuts automation refreshes the widget. The drawing itself
 never goes to ntfy. iOS can miss some notifications; the 30-minute check catches those.
 

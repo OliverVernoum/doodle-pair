@@ -13,19 +13,14 @@ const rpc = (name: string, args: object, headers: Record<string, string>) =>
     body: JSON.stringify(args),
   });
 
+/** Returns the ntfy topic when the sender's phone has to post the alert. */
 async function nudge(sender: string) {
   const token = await (await rpc('partner_push_token', { of_user: sender }, { apikey: secret })).json();
   if (typeof token !== 'string') return;
 
-  // An iPhone on a free Apple account can't get push itself, so the free ntfy app shows the notification.
-  if (token.startsWith('ntfy:')) {
-    const sent = await fetch('https://ntfy.sh', {
-      method: 'POST',
-      body: JSON.stringify({ topic: token.slice(5), title: 'New doodle', message: 'Tap to open', click: 'doodlepair://' }),
-    });
-    if (!sent.ok) throw new Error(`ntfy ${sent.status}: ${await sent.text()}`);
-    return;
-  }
+  // An iPhone on a free Apple account gets its alert through ntfy. The sender's phone posts it, because
+  // ntfy's free daily limit is per address and Supabase's shared ones have used it up.
+  if (token.startsWith('ntfy:')) return token.slice(5);
   if (!google) return;
 
   const assertion = await new SignJWT({ scope: 'https://www.googleapis.com/auth/firebase.messaging' })
@@ -62,12 +57,13 @@ Deno.serve(async (request) => {
   }
 
   // The drawing is safe now, so a failed push must not look like a failed send.
+  let ntfy: string | undefined;
   try {
     // The token was verified by the database call above, so its payload can be trusted here.
     const payload = authorization.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-    await nudge(JSON.parse(atob(payload)).sub);
+    ntfy = await nudge(JSON.parse(atob(payload)).sub);
   } catch (error) {
     console.error('push failed', error);
   }
-  return Response.json({ ok: true });
+  return Response.json({ ok: true, ntfy });
 });

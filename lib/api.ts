@@ -70,10 +70,17 @@ export async function deleteMyData() {
 }
 
 export async function sendDrawing(png: string) {
-  const { error } = await supabase.functions.invoke('super-endpoint', { body: { png } });
+  const { data, error } = await supabase.functions.invoke('super-endpoint', { body: { png } });
   if (error instanceof FunctionsHttpError) {
     const body = await error.context.json().catch(() => null);
     throw new Error(body?.error ?? error.message);
   }
   if (error) throw error;
+  if (data.ntfy) {
+    // Not awaited: the drawing is already delivered, and the widget's timer still works without this.
+    fetch('https://ntfy.sh', {
+      method: 'POST',
+      body: JSON.stringify({ topic: data.ntfy, title: 'New doodle', message: 'Tap to open', click: 'doodlepair://' }),
+    }).catch(() => {});
+  }
 }
