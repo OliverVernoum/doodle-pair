@@ -103,7 +103,8 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
   };
 
   return (
-    <View style={styles.screen}>
+    // Tight gaps so Send still fits on a 640-point-tall phone.
+    <View style={[styles.screen, { paddingTop: 4, gap: 6 }]}>
       <View style={[styles.row, { justifyContent: 'space-between' }]}>
         <Text style={[styles.title, { flex: 1 }]} accessibilityRole="header" accessibilityLiveRegion="polite">
           {message || 'Draw something'}
@@ -130,7 +131,7 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
       </Animated.View>
 
       {/* The canvas stays outside this: a scrolling parent steals vertical strokes. */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 6, paddingBottom: 8 }}>
         {confirming ? (
           <>
             <Text style={styles.text}>Unpair? This deletes both drawings.</Text>
@@ -150,10 +151,10 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
                   accessibilityLabel={name}
                   accessibilityState={{ checked: ink === colour }}
                   onPress={() => setInk(colour)}
-                  style={{ width: 48, height: 60, alignItems: 'center', justifyContent: 'flex-end' }}
+                  style={{ width: 48, height: 52, alignItems: 'center', justifyContent: 'flex-end' }}
                 >
                   <View style={{ width: 12, height: 9, borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: colour }} />
-                  <View style={{ width: 30, height: ink === colour ? 47 : 25, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: colour }}>
+                  <View style={{ width: 30, height: ink === colour ? 43 : 25, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: colour }}>
                     <View style={{ height: 4, marginTop: 11, backgroundColor: PAPER }} />
                   </View>
                 </Pressable>

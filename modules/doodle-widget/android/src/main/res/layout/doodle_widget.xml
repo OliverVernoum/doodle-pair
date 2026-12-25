@@ -7,8 +7,10 @@
   <FrameLayout
     android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
     android:background="@drawable/doodle_paper" android:clipToOutline="true">
+    <!-- Android 11 and older cannot clip: the margin keeps square corners inside the rounded paper. -->
     <ImageView android:id="@+id/doodle_image"
       android:layout_width="match_parent" android:layout_height="match_parent"
+      android:layout_margin="5dp"
       android:scaleType="fitCenter" android:contentDescription="@string/doodle_drawing" android:visibility="gone" />
     <TextView android:id="@+id/doodle_text"
       android:layout_width="match_parent" android:layout_height="match_parent"

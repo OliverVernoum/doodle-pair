@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { registerForPush, start, wasPaired } from './lib/api';
+import { refreshWidget } from './lib/widget';
 import { DrawScreen } from './screens/DrawScreen';
 import { PairScreen } from './screens/PairScreen';
 import { BLUSH, Button, PETAL, ROSE, styles } from './screens/ui';
@@ -30,7 +31,9 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (view === 'draw') registerForPush().catch(() => {}); // the widget's timer still works without it
+    if (view !== 'draw') return;
+    refreshWidget(); // just paired: it still says "Pair to start"
+    registerForPush().catch(() => {}); // the widget's timer still works without it
   }, [view]);
 
   if (!fontsLoaded && !fontError) return null; // on an error, carry on in the system font

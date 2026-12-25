@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { createCode, deleteMyData, isPaired, redeemCode } from '../lib/api';
-import { BLUSH, Button, PETAL, styles, Tiles } from './ui';
+import { BLUSH, Button, PAPER, PETAL, styles, Tiles } from './ui';
 
 const REPLIES = {
   wrong: "That code didn't work. Ask for a new one.",
@@ -40,6 +40,14 @@ export function PairScreen(props: { onPaired: () => void; onDeleted: () => void 
     }
   };
 
+  const ready = !busy && theirs.length === 6;
+  const pair = () =>
+    run(async () => {
+      const reply = await redeemCode(theirs);
+      if (reply === 'ok') props.onPaired();
+      else setMessage(REPLIES[reply]);
+    });
+
   return (
     <ScrollView style={{ backgroundColor: BLUSH }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
       <View style={{ backgroundColor: PETAL, paddingBottom: 28 }}>
@@ -74,20 +82,16 @@ export function PairScreen(props: { onPaired: () => void; onDeleted: () => void 
             autoCapitalize="characters"
             autoCorrect={false}
             caretHidden
+            returnKeyType="go"
+            onSubmitEditing={() => ready && pair()} // the keyboard covers the button on small phones
             maxLength={6}
-            style={[StyleSheet.absoluteFill, { opacity: 0.02 }]}
+            style={[StyleSheet.absoluteFill, { color: PAPER, opacity: 0.02 }]}
           />
         </View>
         <Button
           label="Pair"
-          disabled={busy || theirs.length !== 6}
-          onPress={() =>
-            run(async () => {
-              const reply = await redeemCode(theirs);
-              if (reply === 'ok') props.onPaired();
-              else setMessage(REPLIES[reply]);
-            })
-          }
+          disabled={!ready}
+          onPress={pair}
         />
         <Text style={styles.text} accessibilityLiveRegion="polite">{message}</Text>
         <View style={{ flex: 1 }} />
