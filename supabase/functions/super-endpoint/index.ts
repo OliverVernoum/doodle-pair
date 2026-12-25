@@ -1,4 +1,4 @@
-// Saves a drawing as the signed-in person, then nudges the partner's Android phone.
+// Saves a drawing as the signed-in person, then nudges the partner's phone.
 import { importPKCS8, SignJWT } from 'npm:jose@6';
 
 const base = Deno.env.get('SUPABASE_URL')!;
@@ -16,6 +16,17 @@ const rpc = (name: string, args: object, headers: Record<string, string>) =>
 async function nudge(sender: string) {
   const token = await (await rpc('partner_push_token', { of_user: sender }, { apikey: secret })).json();
   if (typeof token !== 'string') return;
+
+  // An iPhone on a free Apple account can't get push itself, so the free ntfy app shows the notification.
+  if (token.startsWith('ntfy:')) {
+    const sent = await fetch('https://ntfy.sh', {
+      method: 'POST',
+      body: JSON.stringify({ topic: token.slice(5), title: 'New doodle', message: 'Tap to open', click: 'doodlepair://' }),
+    });
+    if (!sent.ok) throw new Error(`ntfy ${sent.status}: ${await sent.text()}`);
+    return;
+  }
+  if (!google) return;
 
   const assertion = await new SignJWT({ scope: 'https://www.googleapis.com/auth/firebase.messaging' })
     .setProtectedHeader({ alg: 'RS256' })
@@ -51,14 +62,12 @@ Deno.serve(async (request) => {
   }
 
   // The drawing is safe now, so a failed push must not look like a failed send.
-  if (google) {
-    try {
-      // The token was verified by the database call above, so its payload can be trusted here.
-      const payload = authorization.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      await nudge(JSON.parse(atob(payload)).sub);
-    } catch (error) {
-      console.error('push failed', error);
-    }
+  try {
+    // The token was verified by the database call above, so its payload can be trusted here.
+    const payload = authorization.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    await nudge(JSON.parse(atob(payload)).sub);
+  } catch (error) {
+    console.error('push failed', error);
   }
   return Response.json({ ok: true });
 });

@@ -94,6 +94,7 @@ jobs:
           codesign -f -s - --entitlements "$GITHUB_WORKSPACE/ios/DoodlePair/DoodlePair.entitlements" .
           for bundle in . PlugIns/DoodleWidget.appex; do
             codesign -d --entitlements - --xml "$bundle" | grep -q "group.$EXPO_PUBLIC_APP_ID"
+            grep -q RefreshIntent "$bundle/Metadata.appintents/extract.actionsdata" # or Shortcuts won't list it
           done
           cd "$GITHUB_WORKSPACE" && zip -qry doodle-pair.ipa Payload
       - uses: actions/upload-artifact@v4

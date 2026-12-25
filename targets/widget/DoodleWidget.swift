@@ -28,13 +28,6 @@ struct Provider: TimelineProvider {
     }
 }
 
-/// iOS reloads the timeline after this runs, and that reload is free of the daily limit.
-struct RefreshIntent: AppIntent {
-    static let title: LocalizedStringResource = "Refresh drawing"
-    static let isDiscoverable = false
-    func perform() async throws -> some IntentResult { .result() }
-}
-
 struct DoodleView: View {
     let entry: Entry
     private let berry = Color(red: 0.35, green: 0.12, blue: 0.22)

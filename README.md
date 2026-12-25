@@ -6,7 +6,7 @@ Draw in the app, tap Send, and it replaces the drawing in the other person's wid
 | Phone | When a new drawing shows up |
 | --- | --- |
 | Android | Pushed as soon as it is sent. Also checks every 30 minutes |
-| iPhone | Checks about every 30 minutes (iOS decides the exact moment), on the widget's Refresh button, or when the app is opened |
+| iPhone | Right after sending with the ntfy set-up below (iOS 27). Otherwise checks about every 30 minutes (iOS decides the exact moment), on the widget's Refresh button, or when the app is opened |
 
 ## Set up
 
@@ -95,6 +95,12 @@ GitHub builds the app, and [AltStore](https://faq.altstore.io) signs it with a f
    If it asks about app extensions, **keep** them: the widget is one.
 
 AltStore has to refresh the app every 7 days, with AltServer running on the same Wi-Fi.
+
+### Instant iPhone updates without a paid Apple account (iOS 27)
+
+Tap **Instant updates** under Send and follow the steps. The server then posts "New doodle" to a private topic on
+[ntfy.sh](https://ntfy.sh), the ntfy app shows it, and a Shortcuts automation refreshes the widget. The drawing itself
+never goes to ntfy. iOS can miss some notifications; the 30-minute check catches those.
 
 ## Tests
 

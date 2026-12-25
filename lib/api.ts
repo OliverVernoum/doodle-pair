@@ -44,6 +44,15 @@ export async function registerForPush() {
   if (token) await rpc('set_push_token', { token });
 }
 
+/** iPhone: new drawings are announced on this ntfy topic. Returns the topic to subscribe to in the ntfy app. */
+export async function announceOnNtfy() {
+  const { data } = await supabase.auth.getSession();
+  // Topics are public to anyone who knows the name, so it is the unguessable user ID, and drawings never go there.
+  const topic = `doodle-${data.session!.user.id}`;
+  await rpc('set_push_token', { token: `ntfy:${topic}` });
+  return topic;
+}
+
 export const createCode = () => rpc<string>('create_code');
 export const redeemCode = (code: string) => rpc<'ok' | 'wrong' | 'locked'>('redeem_code', { code });
 

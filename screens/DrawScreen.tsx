@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, GestureResponderEvent, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
-import { sendDrawing, unpair } from '../lib/api';
+import { announceOnNtfy, sendDrawing, unpair } from '../lib/api';
 import { BRUSHES, INKS, SIZE, Stroke, toCanvas, toPath } from '../lib/strokes';
 import { Button, PAPER, PETAL, styles } from './ui';
 
@@ -18,6 +18,7 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [topic, setTopic] = useState('');
   const [side, setSide] = useState(0);
   const [cleared, setCleared] = useState<Stroke[]>([]);
   const svg = useRef<Svg>(null);
@@ -141,6 +142,18 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
             />
             <Button quiet label="Stay paired" onPress={() => setConfirming(false)} />
           </>
+        ) : topic ? (
+          <>
+            <Text style={styles.text}>
+              1. Get the free app called ntfy and allow its notifications.{'\n'}
+              2. In ntfy, tap + and add this topic. Hold it to copy:
+            </Text>
+            <Text selectable style={[styles.text, { backgroundColor: PETAL, borderRadius: 10, padding: 10 }]}>{topic}</Text>
+            <Text style={styles.text}>
+              3. In Shortcuts, make an automation for ntfy notifications that runs Refresh drawing from Doodle Pair.
+            </Text>
+            <Button quiet label="Done" onPress={() => setTopic('')} />
+          </>
         ) : (
           <>
             <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'flex-end', borderBottomWidth: 6, borderColor: PETAL }]} accessibilityRole="radiogroup">
@@ -182,6 +195,9 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
             </View>
 
             <Button label={message === UNSENT ? 'Retry' : 'Send'} disabled={sending || !strokes.length} onPress={send} />
+            {Platform.OS === 'ios' && (
+              <Button quiet label="Instant updates" onPress={() => announceOnNtfy().then(setTopic, () => setMessage("Couldn't connect. Try again."))} />
+            )}
           </>
         )}
       </ScrollView>
