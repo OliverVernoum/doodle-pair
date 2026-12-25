@@ -52,7 +52,7 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderTerminationRequest: () => false, // don't let the page scroll mid-line
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: ({ nativeEvent: e }) => {
         const { ink, width, side, strokes } = now.current;
         setMessage('');
@@ -98,7 +98,7 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.screen, { flex: 0 }]}>
+    <View style={[styles.screen, { paddingBottom: 0 }]}>
       <Text style={styles.title} accessibilityRole="header">Draw them something</Text>
 
       <View
@@ -116,54 +116,57 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
         </Svg>
       </View>
 
-      <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]} accessibilityRole="radiogroup">
-        {Object.entries(INKS).map(([name, colour]) => (
-          <Pressable
-            key={name}
-            accessibilityRole="radio"
-            accessibilityLabel={name}
-            accessibilityState={{ checked: ink === colour }}
-            onPress={() => setInk(colour)}
-            style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: ink === colour ? INK : 'transparent', padding: 4 }}
-          >
-            <View style={{ flex: 1, borderRadius: 20, backgroundColor: colour }} />
-          </Pressable>
-        ))}
-      </View>
-
-      <View style={styles.row}>
-        {Object.entries(BRUSHES).map(([name, size]) => (
-          <Pressable
-            key={name}
-            accessibilityRole="radio"
-            accessibilityLabel={`${name} brush`}
-            accessibilityState={{ checked: width === size }}
-            onPress={() => setWidth(size)}
-            style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: width === size ? '#E9E6DA' : 'transparent' }}
-          >
-            <View style={{ width: size * 0.6, height: size * 0.6, borderRadius: size, backgroundColor: ink }} />
-          </Pressable>
-        ))}
-        <View style={{ flex: 1 }} />
-        <Button quiet label="Undo" disabled={sending || !(strokes.length || cleared.length)} onPress={undo} />
-        <Button quiet label="Clear" disabled={sending || !strokes.length} onPress={() => { setCleared(strokes); change([]); }} />
-      </View>
-
-      <Button label={message === UNSENT ? 'Retry' : 'Send'} disabled={sending || !strokes.length} onPress={send} />
-      <Text style={[styles.text, { textAlign: 'center' }]} accessibilityLiveRegion="polite">{message}</Text>
-
-      {confirming ? (
-        <View style={{ gap: 8 }}>
-          <Text style={[styles.text, { textAlign: 'center' }]}>Unpair? This deletes both drawings.</Text>
-          <Button
-            label="Unpair"
-            onPress={() => unpair().then(props.onUnpaired, () => setMessage("Couldn't unpair. Check your connection."))}
-          />
-          <Button quiet label="Stay paired" onPress={() => setConfirming(false)} />
+      {/* The canvas stays outside this: a scrolling parent steals vertical strokes. */}
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 16, paddingBottom: 20 }}>
+        <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]} accessibilityRole="radiogroup">
+          {Object.entries(INKS).map(([name, colour]) => (
+            <Pressable
+              key={name}
+              accessibilityRole="radio"
+              accessibilityLabel={name}
+              accessibilityState={{ checked: ink === colour }}
+              onPress={() => setInk(colour)}
+              style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: ink === colour ? INK : 'transparent', padding: 4 }}
+            >
+              <View style={{ flex: 1, borderRadius: 20, backgroundColor: colour }} />
+            </Pressable>
+          ))}
         </View>
-      ) : (
-        <Button quiet label="Unpair" onPress={() => setConfirming(true)} />
-      )}
-    </ScrollView>
+
+        <View style={styles.row}>
+          {Object.entries(BRUSHES).map(([name, size]) => (
+            <Pressable
+              key={name}
+              accessibilityRole="radio"
+              accessibilityLabel={`${name} brush`}
+              accessibilityState={{ checked: width === size }}
+              onPress={() => setWidth(size)}
+              style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: width === size ? '#E9E6DA' : 'transparent' }}
+            >
+              <View style={{ width: size * 0.6, height: size * 0.6, borderRadius: size, backgroundColor: ink }} />
+            </Pressable>
+          ))}
+          <View style={{ flex: 1 }} />
+          <Button quiet label="Undo" disabled={sending || !(strokes.length || cleared.length)} onPress={undo} />
+          <Button quiet label="Clear" disabled={sending || !strokes.length} onPress={() => { setCleared(strokes); change([]); }} />
+        </View>
+
+        <Button label={message === UNSENT ? 'Retry' : 'Send'} disabled={sending || !strokes.length} onPress={send} />
+        <Text style={[styles.text, { textAlign: 'center' }]} accessibilityLiveRegion="polite">{message}</Text>
+
+        {confirming ? (
+          <View style={{ gap: 8 }}>
+            <Text style={[styles.text, { textAlign: 'center' }]}>Unpair? This deletes both drawings.</Text>
+            <Button
+              label="Unpair"
+              onPress={() => unpair().then(props.onUnpaired, () => setMessage("Couldn't unpair. Check your connection."))}
+            />
+            <Button quiet label="Stay paired" onPress={() => setConfirming(false)} />
+          </View>
+        ) : (
+          <Button quiet label="Unpair" onPress={() => setConfirming(true)} />
+        )}
+      </ScrollView>
+    </View>
   );
 }
