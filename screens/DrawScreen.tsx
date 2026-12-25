@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import { PanResponder, PixelRatio, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { GestureResponderEvent, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { sendDrawing, unpair } from '../lib/api';
 import { BRUSHES, INKS, SIZE, Stroke, toCanvas, toPath } from '../lib/strokes';
@@ -38,24 +38,31 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
     });
   }, []);
 
+  const draw = (next: Stroke[]) => {
+    now.current.strokes = next; // several touches can land before the next render
+    setStrokes(next);
+  };
+  const extend = ({ nativeEvent: e }: GestureResponderEvent) => {
+    const { strokes, side } = now.current;
+    const last = strokes[strokes.length - 1];
+    draw([...strokes.slice(0, -1), { ...last, points: [...last.points, ...toCanvas(e.locationX, e.locationY, side)] }]);
+  };
+
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false, // don't let the page scroll mid-line
       onPanResponderGrant: ({ nativeEvent: e }) => {
-        const { ink, width, side } = now.current;
+        const { ink, width, side, strokes } = now.current;
         setMessage('');
-        setStrokes((all) => [...all, { ink, width, points: toCanvas(e.locationX, e.locationY, side) }]);
+        draw([...strokes, { ink, width, points: toCanvas(e.locationX, e.locationY, side) }]);
       },
-      onPanResponderMove: ({ nativeEvent: e }) => {
-        const point = toCanvas(e.locationX, e.locationY, now.current.side);
-        setStrokes((all) => {
-          const last = all[all.length - 1];
-          return [...all.slice(0, -1), { ...last, points: [...last.points, ...point] }];
-        });
+      onPanResponderMove: extend,
+      onPanResponderRelease: (e) => {
+        extend(e); // a quick flick can end well past its last move
+        save(now.current.strokes);
       },
-      onPanResponderRelease: () => save(now.current.strokes),
       onPanResponderTerminate: () => save(now.current.strokes),
     }),
   ).current;
@@ -109,7 +116,7 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
         </Svg>
       </View>
 
-      <View style={[styles.row, { justifyContent: 'space-between' }]} accessibilityRole="radiogroup">
+      <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]} accessibilityRole="radiogroup">
         {Object.entries(INKS).map(([name, colour]) => (
           <Pressable
             key={name}
