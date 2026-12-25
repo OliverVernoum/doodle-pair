@@ -1,15 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import { GestureResponderEvent, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { AccessibilityInfo, Animated, GestureResponderEvent, PanResponder, PixelRatio, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { sendDrawing, unpair } from '../lib/api';
 import { BRUSHES, INKS, SIZE, Stroke, toCanvas, toPath } from '../lib/strokes';
-import { Button, INK, PAPER, styles } from './ui';
+import { Button, PAPER, PETAL, styles } from './ui';
 
 // iPhone export sizes are in points, so they come out multiplied by the screen scale.
 const EXPORT = Platform.OS === 'ios' ? Math.floor(SIZE / PixelRatio.get()) : SIZE;
 
-const UNSENT = 'Saved. Not sent yet.';
+const UNSENT = 'Saved, not sent';
 
 export function DrawScreen(props: { onUnpaired: () => void }) {
   const [strokes, setStrokes] = useState<Stroke[]>([]);
@@ -21,6 +21,7 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
   const [side, setSide] = useState(0);
   const [cleared, setCleared] = useState<Stroke[]>([]);
   const svg = useRef<Svg>(null);
+  const tilt = useRef(new Animated.Value(0)).current;
 
   // The gesture handlers are made once, so they read the current brush from here.
   const now = useRef({ ink, width, side, strokes });
@@ -88,6 +89,10 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
       await sendDrawing(png);
       await save(strokes);
       setMessage('Sent!');
+      if (!(await AccessibilityInfo.isReduceMotionEnabled())) {
+        tilt.setValue(1); // the snapshot gives a little wobble as it goes
+        Animated.spring(tilt, { toValue: 0, friction: 3, useNativeDriver: Platform.OS !== 'web' }).start();
+      }
     } catch (error) {
       const reason = (error as Error).message;
       if (reason === 'not_paired') return props.onUnpaired();
@@ -98,73 +103,85 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
   };
 
   return (
-    <View style={[styles.screen, { paddingBottom: 0 }]}>
-      <Text style={styles.title} accessibilityRole="header">Draw them something</Text>
-
-      <View
-        {...pan.panHandlers}
-        testID="canvas"
-        accessibilityLabel="Drawing canvas"
-        onLayout={(e) => setSide(e.nativeEvent.layout.width)}
-        style={{ aspectRatio: 1, borderRadius: 18, overflow: 'hidden', borderWidth: 2, borderColor: INK, pointerEvents: sending ? 'none' : 'auto' }}
-      >
-        <Svg ref={svg} width="100%" height="100%" viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ pointerEvents: 'none' }}>
-          <Rect width={SIZE} height={SIZE} fill={PAPER} />
-          {strokes.map((stroke, i) => (
-            <Path key={i} d={toPath(stroke)} stroke={stroke.ink} strokeWidth={stroke.width} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-          ))}
-        </Svg>
+    <View style={styles.screen}>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}>
+        <Text style={[styles.title, { flex: 1 }]} accessibilityRole="header" accessibilityLiveRegion="polite">
+          {message || 'Draw something'}
+        </Text>
+        <Button quiet label="Unpair" disabled={sending} onPress={() => setConfirming(true)} />
       </View>
 
+      {/* The same pink frame as the widget. */}
+      <Animated.View style={{ padding: 10, borderRadius: 30, backgroundColor: PETAL, transform: [{ rotate: tilt.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-4deg'] }) }] }}>
+        <View
+          {...pan.panHandlers}
+          testID="canvas"
+          accessibilityLabel="Drawing canvas"
+          onLayout={(e) => setSide(e.nativeEvent.layout.width)}
+          style={{ aspectRatio: 1, borderRadius: 20, overflow: 'hidden', pointerEvents: sending ? 'none' : 'auto' }}
+        >
+          <Svg ref={svg} width="100%" height="100%" viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ pointerEvents: 'none' }}>
+            <Rect width={SIZE} height={SIZE} fill={PAPER} />
+            {strokes.map((stroke, i) => (
+              <Path key={i} d={toPath(stroke)} stroke={stroke.ink} strokeWidth={stroke.width} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+            ))}
+          </Svg>
+        </View>
+      </Animated.View>
+
       {/* The canvas stays outside this: a scrolling parent steals vertical strokes. */}
-      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 16, paddingBottom: 20 }}>
-        <View style={[styles.row, { justifyContent: 'space-between', gap: 0 }]} accessibilityRole="radiogroup">
-          {Object.entries(INKS).map(([name, colour]) => (
-            <Pressable
-              key={name}
-              accessibilityRole="radio"
-              accessibilityLabel={name}
-              accessibilityState={{ checked: ink === colour }}
-              onPress={() => setInk(colour)}
-              style={{ width: 48, height: 48, borderRadius: 24, borderWidth: 3, borderColor: ink === colour ? INK : 'transparent', padding: 4 }}
-            >
-              <View style={{ flex: 1, borderRadius: 20, backgroundColor: colour }} />
-            </Pressable>
-          ))}
-        </View>
-
-        <View style={styles.row}>
-          {Object.entries(BRUSHES).map(([name, size]) => (
-            <Pressable
-              key={name}
-              accessibilityRole="radio"
-              accessibilityLabel={`${name} brush`}
-              accessibilityState={{ checked: width === size }}
-              onPress={() => setWidth(size)}
-              style={{ width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center', backgroundColor: width === size ? '#E9E6DA' : 'transparent' }}
-            >
-              <View style={{ width: size * 0.6, height: size * 0.6, borderRadius: size, backgroundColor: ink }} />
-            </Pressable>
-          ))}
-          <View style={{ flex: 1 }} />
-          <Button quiet label="Undo" disabled={sending || !(strokes.length || cleared.length)} onPress={undo} />
-          <Button quiet label="Clear" disabled={sending || !strokes.length} onPress={() => { setCleared(strokes); change([]); }} />
-        </View>
-
-        <Button label={message === UNSENT ? 'Retry' : 'Send'} disabled={sending || !strokes.length} onPress={send} />
-        <Text style={[styles.text, { textAlign: 'center' }]} accessibilityLiveRegion="polite">{message}</Text>
-
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
         {confirming ? (
-          <View style={{ gap: 8 }}>
-            <Text style={[styles.text, { textAlign: 'center' }]}>Unpair? This deletes both drawings.</Text>
+          <>
+            <Text style={styles.text}>Unpair? This deletes both drawings.</Text>
             <Button
-              label="Unpair"
+              label="Unpair and delete"
               onPress={() => unpair().then(props.onUnpaired, () => setMessage("Couldn't unpair. Check your connection."))}
             />
             <Button quiet label="Stay paired" onPress={() => setConfirming(false)} />
-          </View>
+          </>
         ) : (
-          <Button quiet label="Unpair" onPress={() => setConfirming(true)} />
+          <>
+            <View style={[styles.row, { justifyContent: 'space-between', alignItems: 'flex-end', borderBottomWidth: 6, borderColor: PETAL }]} accessibilityRole="radiogroup">
+              {Object.entries(INKS).map(([name, colour]) => (
+                <Pressable
+                  key={name}
+                  accessibilityRole="radio"
+                  accessibilityLabel={name}
+                  accessibilityState={{ checked: ink === colour }}
+                  onPress={() => setInk(colour)}
+                  style={{ width: 48, height: 60, alignItems: 'center', justifyContent: 'flex-end' }}
+                >
+                  <View style={{ width: 12, height: 9, borderTopLeftRadius: 6, borderTopRightRadius: 6, backgroundColor: colour }} />
+                  <View style={{ width: 30, height: ink === colour ? 47 : 25, borderTopLeftRadius: 9, borderTopRightRadius: 9, backgroundColor: colour }}>
+                    <View style={{ height: 4, marginTop: 11, backgroundColor: PAPER }} />
+                  </View>
+                </Pressable>
+              ))}
+            </View>
+
+            <View style={styles.row} accessibilityRole="radiogroup">
+              {Object.entries(BRUSHES).map(([name, size]) => (
+                <Pressable
+                  key={name}
+                  accessibilityRole="radio"
+                  accessibilityLabel={`${name} brush`}
+                  accessibilityState={{ checked: width === size }}
+                  onPress={() => setWidth(size)}
+                  style={{ width: 52, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: width === size ? PETAL : 'transparent' }}
+                >
+                  <Svg width={40} height={28} viewBox="0 0 40 28">
+                    <Path d="M8 17C12 6 17 8 20 14S28 22 32 11" stroke={ink} strokeWidth={size * 0.28} fill="none" strokeLinecap="round" />
+                  </Svg>
+                </Pressable>
+              ))}
+              <View style={{ flex: 1 }} />
+              <Button quiet label="Undo" disabled={sending || !(strokes.length || cleared.length)} onPress={undo} />
+              <Button quiet label="Clear" disabled={sending || !strokes.length} onPress={() => { setCleared(strokes); change([]); }} />
+            </View>
+
+            <Button label={message === UNSENT ? 'Retry' : 'Send'} disabled={sending || !strokes.length} onPress={send} />
+          </>
         )}
       </ScrollView>
     </View>

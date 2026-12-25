@@ -37,35 +37,40 @@ struct RefreshIntent: AppIntent {
 
 struct DoodleView: View {
     let entry: Entry
-    private let ink = Color(red: 0.13, green: 0.13, blue: 0.23)
+    private let berry = Color(red: 0.35, green: 0.12, blue: 0.22)
+    private let petal = Color(red: 1, green: 0.83, blue: 0.88)
 
     var body: some View {
-        ZStack(alignment: .bottom) {
-            if let image = entry.image {
-                Image(uiImage: image).resizable().scaledToFit()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .accessibilityLabel("Drawing from your partner")
-            } else {
-                Text(entry.reply.state == "unpaired" ? "Pair to start" : "No drawing yet")
-                    .font(.headline)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 0) {
+            ZStack {
+                Color.white
+                if let image = entry.image {
+                    Image(uiImage: image).resizable().scaledToFit().accessibilityLabel("Drawing from your partner")
+                } else {
+                    Text(entry.reply.state == "unpaired" ? "Pair to start" : "No drawing yet").font(.headline)
+                }
             }
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+
             HStack {
                 if entry.image != nil, let sent = entry.reply.sent_at.map(Date.init(timeIntervalSince1970:)) {
                     Text(sent.formatted(date: Calendar.current.isDateInToday(sent) ? .omitted : .abbreviated, time: .shortened))
-                        .font(.caption2)
+                        .font(.caption2.weight(.semibold))
                 }
                 Spacer()
                 Button(intent: RefreshIntent()) {
-                    Image(systemName: "arrow.clockwise").font(.caption).padding(10).contentShape(Rectangle())
+                    Image(systemName: "arrow.clockwise").font(.caption.weight(.bold))
+                        .frame(width: 44, height: 28, alignment: .trailing).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Refresh")
             }
-            .padding(.leading, 12)
+            .padding(.horizontal, 6)
         }
-        .foregroundStyle(ink)
-        .containerBackground(Color(red: 1, green: 0.99, blue: 0.97), for: .widget)
+        .padding([.horizontal, .top], 8)
+        .fontDesign(.rounded)
+        .foregroundStyle(berry)
+        .containerBackground(petal, for: .widget)
         .widgetURL(URL(string: "doodlepair://"))
     }
 }

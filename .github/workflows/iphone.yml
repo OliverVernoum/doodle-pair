@@ -1,0 +1,56 @@
+# Builds the iPhone app and widget on a GitHub Mac, opens it in a simulator and keeps screenshots.
+name: iPhone build
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: # Mac minutes are costly on private repositories, so only the newest push runs
+  group: ${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      EXPO_PUBLIC_SUPABASE_URL: http://localhost:8000
+      EXPO_PUBLIC_SUPABASE_KEY: test
+      EXPO_PUBLIC_APP_ID: com.doodlepair.app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform ios
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/DoodlePair.xcworkspace -scheme DoodlePair -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build \
+            ONLY_ACTIVE_ARCH=YES ARCHS=arm64 > xcodebuild.log || { grep -E "error:|BUILD FAILED" xcodebuild.log; exit 1; }
+      - name: Open it in a simulator
+        run: |
+          mkdir -p shots
+          app=$(ls -d build/Build/Products/Release-iphonesimulator/*.app)
+          test -d "$app/PlugIns/DoodleWidget.appex"
+          device=$(xcrun simctl list devices available | grep -m1 -oE 'iPhone 1[67][^(]*\([0-9A-F-]{36}' | grep -oE '[0-9A-F-]{36}$')
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$app"
+          for paired in false true; do
+            PAIRED=$paired node .github/fake-server.js & server=$!
+            xcrun simctl launch --terminate-running-process "$device" "$EXPO_PUBLIC_APP_ID"
+            sleep 20
+            xcrun simctl io "$device" screenshot "shots/paired-$paired.png"
+            kill $server
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: |
+            shots
+            xcodebuild.log

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, Text, TextInput } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { createCode, deleteMyData, isPaired, redeemCode } from '../lib/api';
-import { Button, INK, styles } from './ui';
+import { BLUSH, Button, PETAL, styles, Tiles } from './ui';
 
 const REPLIES = {
   wrong: "That code didn't work. Ask for a new one.",
@@ -41,55 +41,62 @@ export function PairScreen(props: { onPaired: () => void; onDeleted: () => void 
   };
 
   return (
-    <ScrollView contentContainerStyle={[styles.screen, { flex: 0 }]} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title} accessibilityRole="header">Pair with someone</Text>
-      <Text style={styles.text}>One of you makes a code. The other types it in.</Text>
+    <ScrollView style={{ backgroundColor: BLUSH }} contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+      <View style={{ backgroundColor: PETAL, paddingBottom: 28 }}>
+        <View style={[styles.screen, { flex: 0 }]}>
+          <Text style={styles.title} accessibilityRole="header">Pair with someone</Text>
+          {mine ? (
+            <>
+              <Text style={styles.text}>Read this out to them. It runs out in 10 minutes.</Text>
+              <View accessible accessibilityLabel={`Your code is ${mine.split('').join(' ')}`}>
+                <Tiles code={mine} />
+              </View>
+              <Text style={styles.text}>Waiting for them…</Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.text}>Make a code and read it out to them.</Text>
+              <Button label="Make a code" disabled={busy} onPress={() => run(async () => setMine(await createCode()))} />
+            </>
+          )}
+        </View>
+      </View>
 
-      {mine ? (
-        <>
-          <Text
-            selectable
-            accessibilityLabel={`Your code is ${mine.split('').join(' ')}`}
-            style={{ fontSize: 44, fontWeight: '700', letterSpacing: 6, color: INK, textAlign: 'center' }}
-          >
-            {mine}
-          </Text>
-          <Text style={[styles.text, { textAlign: 'center' }]}>Runs out in 10 minutes. Waiting for them…</Text>
-        </>
-      ) : (
-        <Button label="Make a code" disabled={busy} onPress={() => run(async () => setMine(await createCode()))} />
-      )}
-
-      <Text style={[styles.text, { marginTop: 24 }]}>Have a code?</Text>
-      <TextInput
-        value={theirs}
-        onChangeText={(text) => setTheirs(text.toUpperCase().replace(/\s/g, ''))}
-        accessibilityLabel="Their code"
-        placeholder="Type it here"
-        placeholderTextColor="#6B6B80"
-        autoCapitalize="characters"
-        autoCorrect={false}
-        maxLength={6}
-        style={{ minHeight: 56, borderWidth: 2, borderColor: INK, borderRadius: 14, paddingHorizontal: 16, fontSize: 22, color: INK }}
-      />
-      <Button
-        label="Pair"
-        disabled={busy || theirs.length !== 6}
-        onPress={() =>
-          run(async () => {
-            const reply = await redeemCode(theirs);
-            if (reply === 'ok') props.onPaired();
-            else setMessage(REPLIES[reply]);
-          })
-        }
-      />
-      <Text style={styles.text} accessibilityLiveRegion="polite">{message}</Text>
-
-      {confirming ? (
-        <Button quiet label="Tap again to delete everything" disabled={busy} onPress={() => run(async () => { await deleteMyData(); props.onDeleted(); })} />
-      ) : (
-        <Button quiet label="Delete my data" disabled={busy} onPress={() => setConfirming(true)} />
-      )}
+      <View style={[styles.screen, { paddingTop: 28 }]}>
+        <Text style={styles.text}>Or type in the code they made.</Text>
+        <View>
+          <Tiles code={theirs} />
+          {/* The real input lies over the tiles, unseen, so typing, pasting and screen readers all work. */}
+          <TextInput
+            value={theirs}
+            onChangeText={(text) => setTheirs(text.toUpperCase().replace(/\s/g, ''))}
+            accessibilityLabel="Their code"
+            autoCapitalize="characters"
+            autoCorrect={false}
+            caretHidden
+            maxLength={6}
+            style={[StyleSheet.absoluteFill, { opacity: 0.02 }]}
+          />
+        </View>
+        <Button
+          label="Pair"
+          disabled={busy || theirs.length !== 6}
+          onPress={() =>
+            run(async () => {
+              const reply = await redeemCode(theirs);
+              if (reply === 'ok') props.onPaired();
+              else setMessage(REPLIES[reply]);
+            })
+          }
+        />
+        <Text style={styles.text} accessibilityLiveRegion="polite">{message}</Text>
+        <View style={{ flex: 1 }} />
+        {confirming ? (
+          <Button quiet label="Tap again to delete everything" disabled={busy} onPress={() => run(async () => { await deleteMyData(); props.onDeleted(); })} />
+        ) : (
+          <Button quiet label="Delete my data" disabled={busy} onPress={() => setConfirming(true)} />
+        )}
+      </View>
     </ScrollView>
   );
 }

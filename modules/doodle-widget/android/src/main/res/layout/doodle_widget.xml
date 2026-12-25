@@ -1,22 +1,30 @@
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/doodle_root"
-  android:layout_width="match_parent"
-  android:layout_height="match_parent"
-  android:background="@drawable/doodle_background"
-  android:clipToOutline="true">
-  <ImageView android:id="@+id/doodle_image"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:scaleType="fitCenter" android:contentDescription="@string/doodle_drawing" android:visibility="gone" />
-  <TextView android:id="@+id/doodle_text"
-    android:layout_width="match_parent" android:layout_height="match_parent"
-    android:gravity="center" android:textColor="#22223B" android:textSize="16sp" android:textStyle="bold"
-    android:text="@string/doodle_pair_to_start" />
-  <TextView android:id="@+id/doodle_time"
-    android:layout_width="wrap_content" android:layout_height="wrap_content"
-    android:layout_gravity="bottom|start" android:layout_margin="12dp"
-    android:textColor="#22223B" android:textSize="11sp" />
-  <ImageButton android:id="@+id/doodle_refresh"
-    android:layout_width="48dp" android:layout_height="48dp"
-    android:layout_gravity="bottom|end" android:background="@android:color/transparent"
-    android:src="@drawable/doodle_refresh" android:contentDescription="@string/doodle_refresh" />
-</FrameLayout>
+  android:layout_width="match_parent" android:layout_height="match_parent"
+  android:orientation="vertical"
+  android:paddingTop="8dp" android:paddingStart="8dp" android:paddingEnd="8dp"
+  android:background="@drawable/doodle_background">
+  <FrameLayout
+    android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+    android:background="@drawable/doodle_paper" android:clipToOutline="true">
+    <ImageView android:id="@+id/doodle_image"
+      android:layout_width="match_parent" android:layout_height="match_parent"
+      android:scaleType="fitCenter" android:contentDescription="@string/doodle_drawing" android:visibility="gone" />
+    <TextView android:id="@+id/doodle_text"
+      android:layout_width="match_parent" android:layout_height="match_parent"
+      android:gravity="center" android:textColor="#5A1F38" android:textSize="16sp" android:textStyle="bold"
+      android:text="@string/doodle_pair_to_start" />
+  </FrameLayout>
+  <LinearLayout
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:gravity="center_vertical" android:orientation="horizontal">
+    <TextView android:id="@+id/doodle_time"
+      android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+      android:paddingStart="6dp" android:paddingEnd="0dp" android:maxLines="1"
+      android:textColor="#5A1F38" android:textSize="12sp" android:textStyle="bold" />
+    <ImageButton android:id="@+id/doodle_refresh"
+      android:layout_width="48dp" android:layout_height="40dp"
+      android:background="@android:color/transparent"
+      android:src="@drawable/doodle_refresh" android:contentDescription="@string/doodle_refresh" />
+  </LinearLayout>
+</LinearLayout>

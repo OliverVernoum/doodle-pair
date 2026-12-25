@@ -22,7 +22,7 @@ module.exports = {
     // Without this file the app still builds; Android just loses instant updates.
     googleServicesFile: fs.existsSync('./google-services.json') ? './google-services.json' : undefined,
     adaptiveIcon: {
-      backgroundColor: '#FFFDF7',
+      backgroundColor: '#FFB3C9',
       foregroundImage: './assets/android-icon-foreground.png',
       monochromeImage: './assets/android-icon-monochrome.png',
     },
