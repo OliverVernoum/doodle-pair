@@ -1,0 +1,16 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'com.doodlepair.widget'
+version = '1.0.0'
+
+android {
+  namespace "com.doodlepair.widget"
+}
+
+dependencies {
+  implementation 'androidx.core:core:1.17.0'
+  implementation 'com.google.firebase:firebase-messaging:26.0.3'
+}

@@ -1,0 +1,22 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:id="@+id/doodle_root"
+  android:layout_width="match_parent"
+  android:layout_height="match_parent"
+  android:background="@drawable/doodle_background"
+  android:clipToOutline="true">
+  <ImageView android:id="@+id/doodle_image"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:scaleType="fitCenter" android:contentDescription="@string/doodle_drawing" android:visibility="gone" />
+  <TextView android:id="@+id/doodle_text"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:gravity="center" android:textColor="#22223B" android:textSize="16sp" android:textStyle="bold"
+    android:text="@string/doodle_pair_to_start" />
+  <TextView android:id="@+id/doodle_time"
+    android:layout_width="wrap_content" android:layout_height="wrap_content"
+    android:layout_gravity="bottom|start" android:layout_margin="12dp"
+    android:textColor="#22223B" android:textSize="11sp" />
+  <ImageButton android:id="@+id/doodle_refresh"
+    android:layout_width="48dp" android:layout_height="48dp"
+    android:layout_gravity="bottom|end" android:background="@android:color/transparent"
+    android:src="@drawable/doodle_refresh" android:contentDescription="@string/doodle_refresh" />
+</FrameLayout>

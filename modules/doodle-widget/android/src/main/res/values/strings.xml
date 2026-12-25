@@ -1,0 +1,8 @@
+<resources>
+  <string name="doodle_widget_name">Doodle Pair</string>
+  <string name="doodle_pair_to_start">Pair to start</string>
+  <string name="doodle_no_drawing">No drawing yet</string>
+  <string name="doodle_drawing">Drawing from your partner</string>
+  <string name="doodle_refresh">Refresh</string>
+  <string name="doodle_new_drawing">You have a new drawing</string>
+</resources>
