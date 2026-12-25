@@ -22,7 +22,7 @@ Expo Go will not work, because the widgets are native code.
    npx supabase login
    npx supabase link --project-ref YOUR-PROJECT-REF
    npx supabase db push
-   npx supabase functions deploy send
+   npx supabase functions deploy super-endpoint
    ```
 
 ### 2. App settings

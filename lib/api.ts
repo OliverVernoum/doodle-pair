@@ -61,7 +61,7 @@ export async function deleteMyData() {
 }
 
 export async function sendDrawing(png: string) {
-  const { error } = await supabase.functions.invoke('send', { body: { png } });
+  const { error } = await supabase.functions.invoke('super-endpoint', { body: { png } });
   if (error instanceof FunctionsHttpError) {
     const body = await error.context.json().catch(() => null);
     throw new Error(body?.error ?? error.message);
