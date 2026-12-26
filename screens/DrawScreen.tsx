@@ -103,6 +103,15 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
     }
   };
 
+  const picture = (
+    <>
+      <Rect width={SIZE} height={SIZE} fill={PAPER} />
+      {strokes.map((stroke, i) => (
+        <Path key={i} d={toPath(stroke)} stroke={stroke.ink} strokeWidth={stroke.width} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      ))}
+    </>
+  );
+
   return (
     // Tight gaps so Send still fits on a 640-point-tall phone.
     <View style={[styles.screen, { paddingTop: 4, gap: 6 }]}>
@@ -122,11 +131,14 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
           onLayout={(e) => setSide(e.nativeEvent.layout.width)}
           style={{ aspectRatio: 1, borderRadius: 20, overflow: 'hidden', pointerEvents: sending ? 'none' : 'auto' }}
         >
-          <Svg ref={svg} width="100%" height="100%" viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ pointerEvents: 'none' }}>
-            <Rect width={SIZE} height={SIZE} fill={PAPER} />
-            {strokes.map((stroke, i) => (
-              <Path key={i} d={toPath(stroke)} stroke={stroke.ink} strokeWidth={stroke.width} fill="none" strokeLinecap="round" strokeLinejoin="round" />
-            ))}
+          {/* iOS exports at the size on screen, cropped, so it needs a copy laid out at the export size. The real canvas covers it. */}
+          {Platform.OS === 'ios' && (
+            <Svg ref={svg} width={EXPORT} height={EXPORT} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ position: 'absolute', pointerEvents: 'none' }}>
+              {picture}
+            </Svg>
+          )}
+          <Svg ref={Platform.OS === 'ios' ? undefined : svg} width="100%" height="100%" viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ pointerEvents: 'none' }}>
+            {picture}
           </Svg>
         </View>
       </Animated.View>
