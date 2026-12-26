@@ -5,6 +5,10 @@ const base = Deno.env.get('SUPABASE_URL')!;
 const publishable = JSON.parse(Deno.env.get('SUPABASE_PUBLISHABLE_KEYS')!).default;
 const secret = JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS')!).default;
 const google = JSON.parse(Deno.env.get('FCM_SERVICE_ACCOUNT') ?? 'null');
+const telegramBot = Deno.env.get('TELEGRAM_BOT_TOKEN')?.trim();
+// shortcut: "<topic> <chat id>" for one iPhone, store chat IDs in the database if more people want Telegram.
+// Matching the unguessable topic stops strangers with the app's public key from messaging that chat.
+const [telegramTopic, telegramChat] = (Deno.env.get('TELEGRAM_TO') ?? '').trim().split(/\s+/);
 
 const rpc = (name: string, args: object, headers: Record<string, string>) =>
   fetch(`${base}/rest/v1/rpc/${name}`, {
@@ -18,9 +22,20 @@ async function nudge(sender: string) {
   const token = await (await rpc('partner_push_token', { of_user: sender }, { apikey: secret })).json();
   if (typeof token !== 'string') return;
 
-  // An iPhone on a free Apple account gets its alert through ntfy. The sender's phone posts it, because
+  // An iPhone on a free Apple account gets its alert through Telegram if that is set up, or else ntfy. The sender's phone posts it, because
   // ntfy's free daily limit is per address and Supabase's shared ones have used it up.
-  if (token.startsWith('ntfy:')) return token.slice(5);
+  if (token.startsWith('ntfy:')) {
+    const topic = token.slice(5);
+    if (!telegramBot || topic !== telegramTopic) return topic;
+    const sent = await fetch(`https://api.telegram.org/bot${telegramBot}/sendMessage`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ chat_id: telegramChat, text: 'New doodle' }),
+    }).catch(() => null); // the error would put the bot's token in the logs
+    if (sent?.ok) return;
+    console.error('telegram failed', sent?.status, await sent?.text());
+    return topic;
+  }
   if (!google) return;
 
   const assertion = await new SignJWT({ scope: 'https://www.googleapis.com/auth/firebase.messaging' })

@@ -102,6 +102,11 @@ Tap **Instant updates** under Send and follow the steps. The sender's phone then
 [ntfy.sh](https://ntfy.sh), the ntfy app shows it, and a Shortcuts automation refreshes the widget. The drawing itself
 never goes to ntfy. iOS can miss some notifications; the 30-minute check catches those.
 
+If the other phone runs a build older than build-5, it can't post to ntfy. Telegram works with any build, because the
+server sends the message. Make a bot with @BotFather, press Start in its chat, then add two Supabase function secrets:
+`TELEGRAM_BOT_TOKEN`, and `TELEGRAM_TO` set to the topic from **Instant updates**, a space, and your Telegram user ID.
+Point the automation at Telegram instead of ntfy.
+
 ## Tests
 
 `npm test` needs Docker: it runs the server tests on a throwaway Postgres.
