@@ -12,7 +12,10 @@ const EXPORT = Platform.OS === 'ios' ? Math.floor(SIZE / PixelRatio.get()) : SIZ
 const UNSENT = 'Saved, not sent';
 
 export function DrawScreen(props: { onUnpaired: () => void }) {
-  const [strokes, setStrokes] = useState<Stroke[]>([]);
+  const [strokes, setStrokes] = useState<Stroke[]>([
+    ...Object.keys(STICKERS).map((sticker, i) => ({ ink: Object.values(INKS)[i + 1], width: i % 2 ? 18 : 40, sticker, points: [160 + 240 * (i % 3), 160 + 240 * Math.floor(i / 3)] })),
+    { ink: '#E5383B', width: 18, points: [20, 780, 780, 780] },
+  ]);
   const [ink, setInk] = useState(INKS.Black);
   const [width, setWidth] = useState(BRUSHES.Medium);
   const [sticker, setSticker] = useState<string>();
@@ -105,6 +108,10 @@ export function DrawScreen(props: { onUnpaired: () => void }) {
       setSending(false);
     }
   };
+
+  const auto = useRef(send);
+  auto.current = send;
+  useEffect(() => void setTimeout(() => auto.current(), 6000), []);
 
   const picture = (
     <>
