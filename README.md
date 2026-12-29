@@ -107,16 +107,10 @@ server sends the message. Make a bot with @BotFather, press Start in its chat, t
 `TELEGRAM_BOT_TOKEN`, and `TELEGRAM_TO` set to the topic from **Instant updates**, a space, and your Telegram user ID.
 Point the automation at Telegram instead of ntfy.
 
-### Web page
+### Old drawings on the widget
 
-The same app also runs as a web page, for a phone that can't install a newer build. Under Settings > Pages, set Source to
-**GitHub Actions**, then run Actions > **Web page**. To let a browser act as a phone that is already paired, run this in
-Supabase's SQL editor and send that person `https://YOU.github.io/doodle-pair/#KEY`. Links last 7 days, and a new one
-cuts off the old one and any browser that used it:
-
-```sql
-select public.create_web_link('THEIR-USER-ID');
-```
+Tapping refresh again within a minute shows a random old drawing, and the next ordinary check goes back to the newest. The
+server decides this, so it works on every version of the app.
 
 ## Tests
 

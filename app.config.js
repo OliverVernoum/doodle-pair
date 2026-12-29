@@ -28,7 +28,5 @@ module.exports = {
       monochromeImage: './assets/android-icon-monochrome.png',
     },
   },
-  web: { favicon: './assets/icon.png' },
-  experiments: { baseUrl: process.env.WEB_BASE_URL || '' }, // GitHub Pages serves the web page from a folder
   plugins: ['@bacons/apple-targets'],
 };
