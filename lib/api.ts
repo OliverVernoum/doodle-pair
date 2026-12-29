@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, FunctionsHttpError } from '@supabase/supabase-js';
+import { Platform } from 'react-native';
 import { connectWidget, pushToken, refreshWidget } from './widget';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL!;
@@ -20,6 +21,11 @@ export async function start() {
     const signIn = await supabase.auth.signInAnonymously();
     if (signIn.error) throw signIn.error;
     await AsyncStorage.removeItem('widgetKey');
+  }
+  if (Platform.OS === 'web' && location.hash.length > 1) {
+    // A private link: this browser now acts as the phone the link was made for.
+    await rpc('use_web_link', { key: location.hash.slice(1) });
+    history.replaceState(null, '', location.pathname);
   }
   if (!(await AsyncStorage.getItem('widgetKey'))) {
     const widgetKey = await rpc<string>('new_widget_key');
@@ -68,6 +74,9 @@ export async function deleteMyData() {
   await AsyncStorage.clear();
   refreshWidget();
 }
+
+/** A random earlier drawing from the partner, or null when there are none yet. */
+export const oldDrawing = () => rpc<{ png: string; sent_at: number } | null>('old_drawing');
 
 export async function sendDrawing(png: string) {
   const { data, error } = await supabase.functions.invoke('super-endpoint', { body: { png } });

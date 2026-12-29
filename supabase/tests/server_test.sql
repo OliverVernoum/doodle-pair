@@ -77,10 +77,55 @@ do $$ begin
   assert public.partner_push_token('00000000-0000-0000-0000-000000000001') is null;
 end $$;
 
+-- person 1 replaced one drawing, so person 2 can look back at it and person 1 has nothing to see
+set role authenticated;
+do $$ begin
+  perform pg_temp.be(2); assert public.old_drawing() ->> 'png' in (replace(pg_temp.png(798), E'\n', ''), replace(pg_temp.png(800), E'\n', ''));
+  perform pg_temp.be(1); assert public.old_drawing() is null;
+  perform pg_temp.be(3); assert public.old_drawing() is null;
+  perform pg_temp.fails('select public.create_web_link(auth.uid())', 'permission denied%');
+  perform pg_temp.fails('select * from public.old_drawings', 'permission denied%');
+end $$;
+reset role;
+
+-- browser 5 acts as phone 2 through a link
+insert into t values ('link', public.create_web_link('00000000-0000-0000-0000-000000000002'));
+select pg_temp.be(2); select public.set_push_token('phone-2');
+select pg_temp.be(1); select public.set_push_token('phone-1');
+set role authenticated;
+do $$ begin
+  perform pg_temp.be(5);
+  assert not public.use_web_link('nonsense') and not public.is_paired();
+  assert public.use_web_link((select value from t where name = 'link'));
+  assert public.is_paired();
+  assert public.old_drawing() is not null;
+  perform public.send_drawing(pg_temp.png(700));
+  assert public.latest_drawing((select value from t where name = 'key1')) ->> 'png' = replace(pg_temp.png(700), E'\n', '');
+  perform public.new_widget_key(); -- the page asks for one, and the phone's must survive
+  assert public.latest_drawing((select value from t where name = 'key2')) ->> 'state' = 'drawing';
+  perform pg_temp.be(1);
+  assert not public.use_web_link((select value from t where name = 'link')), 'a paired phone never becomes a browser';
+end $$;
+reset role;
+do $$ begin
+  assert public.partner_push_token('00000000-0000-0000-0000-000000000005') = 'phone-1', 'browser nudges the partner, not its own phone';
+  perform public.create_web_link('00000000-0000-0000-0000-000000000002');
+  perform pg_temp.be(5); assert not public.is_paired(), 'a new link cuts off the old browser';
+  assert not public.use_web_link((select value from t where name = 'link')), 'old link';
+  update t set value = public.create_web_link('00000000-0000-0000-0000-000000000002') where name = 'link';
+  assert public.use_web_link((select value from t where name = 'link'));
+  perform public.delete_me();
+  perform pg_temp.be(2); assert public.is_paired(), 'deleting a browser keeps the phone paired';
+  -- only the newest 300 are kept
+  insert into public.old_drawings (sender, png, sent_at) select auth.uid(), 'x', now() from generate_series(1, 400);
+  perform public.send_drawing(pg_temp.png(800));
+  assert (select count(*) from public.old_drawings where sender = auth.uid()) = 300;
+end $$;
+
 -- unpairing deletes drawings and locks the old partner out
 select pg_temp.be(1); select public.unpair();
 do $$ begin
-  assert (select count(*) from public.drawings) = 0;
+  assert (select count(*) from public.drawings) = 0 and (select count(*) from public.old_drawings) = 0;
   assert public.latest_drawing((select value from t where name = 'key2')) ->> 'state' = 'unpaired';
 end $$;
 
